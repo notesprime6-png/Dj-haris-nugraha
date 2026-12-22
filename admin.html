@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Halaman owner</title>
+<style>
+*{box-sizing:border-box}
+body{background:#121212;color:#fff;font-family:system-ui,sans-serif;max-width:640px;margin:auto;padding:16px}
+input,button{font:inherit;border:0;border-radius:8px;padding:10px}
+input{width:100%;background:#242424;color:#fff;margin:6px 0}
+button{background:#1ed760;color:#121212;font-weight:700;cursor:pointer}
+button:disabled{opacity:.4}
+li{list-style:none;border-bottom:1px solid #333;padding:10px 0;overflow-wrap:anywhere}
+li button{margin:8px 8px 0 0}
+ul{padding:0}
+#info{color:#1ed760;position:sticky;top:0;background:#121212;padding:8px 0}
+</style>
+</head>
+<body>
+<h1>Halaman owner</h1>
+<p id="info" role="status">Masukkan token GitHub untuk mulai.</p>
+<input id="token" type="password" placeholder="Token GitHub" autocomplete="off" aria-label="Token GitHub">
+<button id="masuk">Masuk</button>
+<section id="panel" hidden>
+<h2>Tambah lagu</h2>
+<input id="file" type="file" accept=".mp3,audio/mpeg" multiple aria-label="Pilih MP3">
+<button id="upload">Upload</button>
+<h2>Daftar lagu</h2>
+<ul id="list"></ul>
+</section>
+<script>
+const API='https://api.github.com/repos/notesprime6-png/Dj-haris-nugraha';
+const $=id=>document.getElementById(id);
+const info=t=>$('info').textContent=t;
+let token='';
+
+async function gh(path,method='GET',body){
+  const r=await fetch(API+path,{method,cache:'no-store',
+    headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'},
+    body:body&&JSON.stringify(body)});
+  if(!r.ok){
+    const e=await r.json().catch(()=>({}));
+    throw new Error(r.status+' '+(e.message||''));
+  }
+  return r.json();
+}
+const jalur=p=>'/contents/'+p.split('/').map(encodeURIComponent).join('/');
+const keB64=t=>btoa(String.fromCharCode(...new TextEncoder().encode(t)));
+const dariB64=b=>new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+
+async function baca(){
+  const f=await gh(jalur('lagu.json'));
+  return {sha:f.sha,lagu:JSON.parse(dariB64(f.content))};
+}
+async function ubah(pesan,fn){
+  const {sha,lagu}=await baca();
+  const baru=fn(lagu);
+  await gh(jalur('lagu.json'),'PUT',{message:pesan,sha,content:keB64(JSON.stringify(baru,null,1))});
+  tampil(baru);
+}
+async function jalankan(kerja){
+  const tombol=[...document.querySelectorAll('button')];
+  tombol.forEach(b=>b.disabled=true);
+  try{ await kerja(); }
+  catch(e){ info('Gagal: '+e.message+'. Cek token, izin, dan internet.'); }
+  document.querySelectorAll('button').forEach(b=>b.disabled=false);
+}
+function tombol(teks,aksi){
+  const b=document.createElement('button'); b.textContent=teks; b.onclick=()=>aksi(b); return b;
+}
+function tampil(lagu){
+  $('list').innerHTML='';
+  for(const s of lagu){
+    const li=document.createElement('li'), input=document.createElement('input');
+    input.value=s.judul; input.setAttribute('aria-label','Judul lagu');
+    li.append(input,
+      tombol('Simpan judul',()=>jalankan(async()=>{
+        const j=input.value.trim(); if(!j) return info('Judul tidak boleh kosong.');
+        await ubah('Ganti judul',l=>l.map(t=>t.file===s.file?{...t,judul:j}:t));
+        info('Judul tersimpan.');
+      })),
+      tombol('Hapus',b=>{
+        if(b.textContent==='Hapus'){ b.textContent='Yakin hapus?'; return; }
+        jalankan(async()=>{
+          info('Menghapus...');
+          await ubah('Hapus lagu',l=>l.filter(t=>t.file!==s.file));
+          try{
+            const f=(await gh(jalur('lagu'))).find(x=>x.path===s.file);
+            if(f) await gh(jalur(s.file),'DELETE',{message:'Hapus MP3',sha:f.sha});
+            info('Lagu dihapus.');
+          }catch(e){ info('Sudah hilang dari daftar, tapi file MP3 gagal dihapus: '+e.message); }
+        });
+      }));
+    $('list').append(li);
+  }
+}
+const isiB64=f=>new Promise((ok,no)=>{
+  const r=new FileReader(); r.onload=()=>ok(r.result.split(',')[1]); r.onerror=()=>no(r.error); r.readAsDataURL(f);
+});
+$('masuk').onclick=()=>jalankan(async()=>{
+  token=$('token').value.trim();
+  info('Menyambungkan...');
+  tampil((await baca()).lagu);
+  $('panel').hidden=false; $('token').value=''; $('token').hidden=$('masuk').hidden=true;
+  info('Tersambung.');
+});
+$('upload').onclick=()=>jalankan(async()=>{
+  const files=[...$('file').files];
+  if(!files.length) return info('Pilih file MP3 dulu.');
+  let i=0;
+  for(const f of files){
+    info('Upload '+(++i)+' dari '+files.length+': '+f.name);
+    if(f.size>25*1024*1024) throw new Error(f.name+' lebih dari 25 MB');
+    const judul=f.name.replace(/\.mp3$/i,'');
+    const file='lagu/'+Date.now()+'-'+judul.replace(/[^a-zA-Z0-9]+/g,'-')+'.mp3';
+    await gh(jalur(file),'PUT',{message:'Tambah MP3',content:await isiB64(f)});
+    await ubah('Tambah lagu',l=>[...l,{judul,file}]);
+  }
+  $('file').value='';
+  info('Selesai. Tunggu beberapa menit sampai muncul di website.');
+});
+</script>
+</body>
+</html>
