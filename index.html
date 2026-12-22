@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DJ Haris Nugraha</title>
+<meta name="theme-color" content="#f6ff00">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#121212;color:#fff;font-family:system-ui,sans-serif;padding-bottom:210px}
+header{background:#f6ff00;color:#121212;text-align:center;padding:calc(env(safe-area-inset-top) + 16px) 16px 20px}
+header img{width:140px;height:140px;display:block;margin:auto}
+h1{font-size:2rem;font-weight:900;letter-spacing:-.03em}
+main{max-width:640px;margin:auto;padding:16px}
+button,.btn{font:inherit;font-weight:700;border:0;border-radius:99px;cursor:pointer;background:none;color:inherit;padding:10px 14px}
+.btn,#play,#pasang{background:#f6ff00;color:#121212}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+#cari{flex:1;min-width:140px;background:#242424;color:#fff;border:0;border-radius:8px;padding:10px;font:inherit}
+li{display:flex;align-items:center;border-bottom:1px solid #2a2a2a;list-style:none}
+li .judul{flex:1;text-align:left;border-radius:0;font-weight:500;padding:14px 4px;overflow-wrap:anywhere}
+li.aktif .judul{color:#f6ff00;font-weight:800}
+#kosong{color:#aaa;padding:32px 0;text-align:center;line-height:1.6}
+footer{position:fixed;bottom:0;left:0;right:0;background:#1f1f1f;padding:12px 16px calc(env(safe-area-inset-bottom) + 12px);text-align:center}
+#now{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+input[type=range]{width:100%;max-width:600px;accent-color:#f6ff00;margin:8px 0}
+.on{color:#f6ff00}
+:focus-visible{outline:2px solid #f6ff00;outline-offset:2px}
+
+body{background:#121212}
+header{background:linear-gradient(#6b6f00,#121212);color:#fff;text-align:left;display:flex;align-items:flex-end;gap:16px;max-width:640px;margin:auto}
+header img{width:128px;height:128px;margin:0;box-shadow:0 8px 24px #000a}
+h1{font-size:1.7rem}
+header p{color:#bbb;font-size:.9rem;margin-top:6px}
+#list{counter-reset:n}
+li{border:0;border-radius:6px;counter-increment:n}
+li::before{content:counter(n);color:#999;width:28px;text-align:center}
+li.aktif{background:#2a2a2a}
+.btn,#pasang,#play{background:#1ed760}
+li.aktif .judul,.on{color:#1ed760}
+input[type=range]{accent-color:#1ed760}
+footer{left:8px;right:8px;bottom:8px;max-width:640px;margin:auto;border-radius:12px;background:#282828}
+.kontrol{display:flex;justify-content:space-between;align-items:center;font-size:.85rem}
+.kontrol button{padding:10px 8px}
+#play{min-width:76px}
+#room{margin-top:28px}
+#room input{flex:1;min-width:0;background:#242424;color:#fff;border:0;border-radius:8px;padding:10px;font:inherit}
+#info{margin:4px 0 8px;color:#1ed760}
+#chat{height:180px;overflow-y:auto;background:#1a1a1a;border-radius:8px;padding:10px;margin-bottom:8px;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header><img src="icon-512.png" alt="Logo DJ Haris Nugraha"><div><h1>DJ Haris Nugraha</h1><p>Playlist full lagu</p></div></header>
+<main>
+<div class="bar">
+<input id="cari" type="search" placeholder="Cari lagu" aria-label="Cari lagu">
+<button id="pasang" hidden>Pasang aplikasi</button>
+</div>
+<ul id="list"></ul>
+<p id="kosong"></p>
+<section id="room">
+<h2>Dengar bareng</h2>
+<div class="bar"><input id="nama" placeholder="Nama kamu" maxlength="20" aria-label="Nama kamu"><button class="btn" id="buat">Buat room</button></div>
+<div class="bar"><input id="kode" placeholder="Kode room" aria-label="Kode room"><button class="btn" id="gabung">Gabung</button><button id="keluar">Keluar</button></div>
+<p id="info" role="status"></p>
+<div id="chat"></div>
+<div class="bar"><input id="pesan" placeholder="Tulis pesan" maxlength="300" aria-label="Tulis pesan"><button class="btn" id="kirim">Kirim</button></div>
+</section>
+</main>
+<footer>
+<div id="now">Belum ada lagu diputar</div>
+<input id="seek" type="range" value="0" max="100" aria-label="Posisi lagu">
+<div class="kontrol">
+<button id="acak">Acak</button><button id="prev">Sebelumnya</button><button id="play">Putar</button><button id="next">Berikutnya</button><button id="ulang">Ulang</button>
+</div>
+</footer>
+<audio id="a"></audio>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="app.js"></script>
+<script src="room.js"></script>
+</body>
+</html>
